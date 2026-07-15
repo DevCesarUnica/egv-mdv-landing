@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  background-color: #ffffff;
+  color: #0a1f44;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+::selection {
+  background-color: #d4af37;
+  color: #0a1f44;
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/10 backdrop-blur-xl border border-white/15;
+  }
+
+  .glass-panel-light {
+    @apply bg-white/70 backdrop-blur-xl border border-white/60;
+  }
+
+  .text-gradient-gold {
+    @apply bg-gradient-gold bg-clip-text text-transparent;
+  }
+
+  .container-egv {
+    @apply mx-auto w-full max-w-7xl px-6 lg:px-10;
+  }
+}
+
+@layer utilities {
+  .bg-shimmer {
+    background-size: 200% 100%;
+  }
+}
+
