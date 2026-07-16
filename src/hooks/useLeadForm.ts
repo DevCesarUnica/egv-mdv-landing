@@ -3,10 +3,12 @@ import { siteConfig } from "@/config/site";
 
 export interface LeadFormValues {
   name: string;
+  birthDate: string;
   whatsapp: string;
   amount: string;
   vehicle: string;
   vehicleYear: string;
+  licensePlate: string;
   employmentType: string;
   occupation: string;
 }
@@ -30,10 +32,12 @@ export const VEHICLE_YEARS = (() => {
 
 const initialValues: LeadFormValues = {
   name: "",
+  birthDate: "",
   whatsapp: "",
   amount: "",
   vehicle: "",
   vehicleYear: "",
+  licensePlate: "",
   employmentType: "",
   occupation: "",
 };
@@ -46,6 +50,46 @@ const formatPhoneMask = (digits: string) => {
 };
 
 const formatAmountMask = (digits: string) => (digits ? Number(digits).toLocaleString("pt-BR") : "");
+
+const clampSegment = (value: string, max: number) => {
+  if (value.length < 2) return value;
+  return Number(value) > max ? String(max) : value;
+};
+
+const formatDateMask = (digits: string) => {
+  const day = clampSegment(digits.slice(0, 2), 31);
+  const month = clampSegment(digits.slice(2, 4), 12);
+  const year = digits.slice(4, 8);
+
+  if (digits.length <= 2) return day;
+  if (digits.length <= 4) return `${day}/${month}`;
+  return `${day}/${month}/${year}`;
+};
+
+const formatLicensePlateMask = (rawValue: string) =>
+  rawValue
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 7);
+
+const isValidBirthDate = (value: string) => {
+  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return false;
+  const [, day, month, year] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+};
+
+const getAge = (value: string) => {
+  const [day, month, year] = value.split("/").map(Number);
+  const birth = new Date(year, month - 1, day);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const hasHadBirthdayThisYear =
+    today.getMonth() > birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() >= birth.getDate());
+  if (!hasHadBirthdayThisYear) age -= 1;
+  return age;
+};
 
 const validators: Record<FieldName, (value: string) => string | null> = {
   name: (value) => {
@@ -67,6 +111,19 @@ const validators: Record<FieldName, (value: string) => string | null> = {
   },
   vehicle: (value) => (value.trim().length === 0 ? "Informe a marca e o modelo do veículo." : null),
   vehicleYear: (value) => (value ? null : "Selecione o ano do veículo."),
+  licensePlate: (value) => {
+    if (!value.trim()) return "Informe a placa do veículo.";
+    if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(value)) return "Placa inválida. Use o formato ABC1234 ou ABC1D23.";
+    return null;
+  },
+  birthDate: (value) => {
+    if (!value.trim()) return "Informe sua data de nascimento.";
+    if (!isValidBirthDate(value)) return "Data de nascimento inválida.";
+    const age = getAge(value);
+    if (age < 18) return "Você precisa ter ao menos 18 anos.";
+    if (age > 90) return "Verifique a data de nascimento informada.";
+    return null;
+  },
   employmentType: (value) => (value ? null : "Selecione seu vínculo empregatício."),
   occupation: (value) => {
     if (!value.trim()) return "Informe sua profissão/ocupação.";
@@ -84,12 +141,14 @@ const buildWhatsAppMessage = (values: LeadFormValues) => {
     "",
     "*Dados do cliente:*",
     `Nome: ${values.name}`,
+    `Data de nascimento: ${values.birthDate}`,
     `Telefone: ${values.whatsapp}`,
     "",
     "*Dados da solicitação:*",
     `Valor desejado: R$ ${values.amount}`,
     `Veículo: ${values.vehicle}`,
     `Ano: ${values.vehicleYear}`,
+    `Placa: ${values.licensePlate}`,
     `Vínculo empregatício: ${employmentLabel}`,
     `Profissão: ${values.occupation}`,
   ].join("\n");
@@ -105,6 +164,8 @@ export function useLeadForm() {
     let value = rawValue;
     if (field === "whatsapp") value = formatPhoneMask(rawValue.replace(/\D/g, "").slice(0, 11));
     if (field === "amount") value = formatAmountMask(rawValue.replace(/\D/g, ""));
+    if (field === "birthDate") value = formatDateMask(rawValue.replace(/\D/g, "").slice(0, 8));
+    if (field === "licensePlate") value = formatLicensePlateMask(rawValue);
 
     setValues((prev) => ({ ...prev, [field]: value }));
     if (touched[field]) {

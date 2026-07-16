@@ -69,6 +69,17 @@ export function Simulator() {
                       required
                     />
                     <TextField
+                      label="Data de nascimento"
+                      name="birthDate"
+                      inputMode="numeric"
+                      value={values.birthDate}
+                      onChange={(value) => setField("birthDate", value)}
+                      onBlur={() => handleBlur("birthDate")}
+                      error={errors.birthDate}
+                      placeholder="DD/MM/AAAA"
+                      required
+                    />
+                    <TextField
                       label="WhatsApp"
                       name="whatsapp"
                       type="tel"
@@ -111,6 +122,16 @@ export function Simulator() {
                       error={errors.vehicleYear}
                       options={VEHICLE_YEARS}
                       placeholder="Ano do veículo"
+                      required
+                    />
+                    <TextField
+                      label="Placa do veículo"
+                      name="licensePlate"
+                      value={values.licensePlate}
+                      onChange={(value) => setField("licensePlate", value)}
+                      onBlur={() => handleBlur("licensePlate")}
+                      error={errors.licensePlate}
+                      placeholder="ABC1234 ou ABC1D23"
                       required
                     />
                     <SelectField
